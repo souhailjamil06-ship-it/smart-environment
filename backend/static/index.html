@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartEnv IoT — Supervision &amp; Edge Automation</title>
+  <style>
+    :root {
+      --bg: #09101f;
+      --panel: #10192b;
+      --panel-2: #162238;
+      --border: #25344f;
+      --text: #e6eef9;
+      --muted: #8ea4c2;
+      --primary: #38bdf8;
+      --ok: #10b981;
+      --ok-bg: rgba(16, 185, 129, 0.14);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --crit: #ef4444;
+      --crit-bg: rgba(239, 68, 68, 0.16);
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: radial-gradient(circle at top right, #12213d 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      padding: 18px 20px 36px;
+    }
+
+    .container { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+    header {
+      background: rgba(16, 25, 43, 0.88);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.2px; display: flex; align-items: center; gap: 8px; }
+    .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .brand p { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .pill.ok { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); background: var(--ok-bg); }
+    .pill.warn { color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); background: var(--warn-bg); }
+    .pill.crit { color: #fca5a5; border-color: rgba(239, 68, 68, 0.48); background: var(--crit-bg); }
+    .pill.info { color: #c7d2fe; border-color: rgba(129, 140, 248, 0.4); background: rgba(129, 140, 248, 0.14); }
+    .pill.on { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.48); background: rgba(56, 189, 248, 0.15); }
+    .pill.off { color: var(--muted); }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+    .btn:hover { background: #1f2f4d; border-color: #3b527a; }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.primary { background: rgba(14, 165, 233, 0.18); border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+    .btn.primary:hover { background: rgba(14, 165, 233, 0.3); }
+    .btn.ok { background: var(--ok-bg); border-color: rgba(16, 185, 129, 0.45); color: #a7f3d0; }
+    .btn.ok:hover { background: rgba(16, 185, 129, 0.25); }
+    .btn.warn { background: var(--warn-bg); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+    .btn.warn:hover { background: rgba(245, 158, 11, 0.26); }
+    .btn.crit { background: var(--crit-bg); border-color: rgba(239, 68, 68, 0.48); color: #fecaca; }
+    .btn.crit:hover { background: rgba(239, 68, 68, 0.28); }
+    .btn.active { background: var(--primary); color: #062133; border-color: var(--primary); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; }
+    .kpi-label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-val { font-size: 1.55rem; font-weight: 700; font-family: var(--mono); font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .kpi-sub { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+
+    .rooms-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .room-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      cursor: pointer;
+      transition: border-color 0.16s, box-shadow 0.16s, transform 0.12s;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .room-card:hover { border-color: #3b5682; transform: translateY(-1px); }
+    .room-card.selected { border-color: var(--primary); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45), 0 10px 26px rgba(0, 0, 0, 0.25); }
+    .room-card.status-critique { border-left: 4px solid var(--crit); }
+    .room-card.status-attention { border-left: 4px solid var(--warn); }
+    .room-card.status-normal { border-left: 4px solid var(--ok); }
+
+    .room-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .room-title { font-size: 1.02rem; font-weight: 700; }
+    .room-id { font-size: 0.76rem; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+    .metrics-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .metric-box { background: var(--panel-2); border: 1px solid rgba(37, 52, 79, 0.8); border-radius: 9px; padding: 8px 10px; }
+    .metric-name { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .metric-val { font-size: 1.15rem; font-weight: 700; font-family: var(--mono); font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .metric-avg { font-size: 0.7rem; color: var(--muted); font-family: var(--mono); margin-top: 1px; }
+    .room-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .room-time { font-size: 0.74rem; color: var(--muted); font-family: var(--mono); }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: 14px; align-items: start; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .panel-title { font-size: 0.96rem; font-weight: 700; }
+    .panel-sub { font-size: 0.78rem; color: var(--muted); }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 310px;
+      background: #0c1424;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(9, 16, 31, 0.95);
+      border: 1px solid #3b527a;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.75rem;
+      font-family: var(--mono);
+      color: var(--text);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      display: none;
+      z-index: 5;
+      white-space: nowrap;
+    }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.76rem; color: var(--muted); align-items: center; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+    .swatch.dashed { background: transparent !important; border-top: 2px dashed; height: 0; }
+
+    .controls-stack { display: flex; flex-direction: column; gap: 14px; }
+    .btn-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); cursor: pointer; }
+    .checkbox-row input { accent-color: var(--primary); width: 15px; height: 15px; }
+    .sim-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .th-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .field label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; font-family: var(--mono); }
+    .field input {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.84rem;
+      font-family: var(--mono);
+    }
+    .field input:focus { outline: none; border-color: var(--primary); }
+    .form-msg { font-size: 0.78rem; color: #fca5a5; min-height: 1.1em; }
+    .form-msg.ok { color: #6ee7b7; }
+
+    .tables-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .table-wrap { overflow-x: auto; max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(37, 52, 79, 0.75); vertical-align: top; }
+    th {
+      position: sticky;
+      top: 0;
+      background: #142036;
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      z-index: 1;
+    }
+    tr:last-child td { border-bottom: none; }
+    td.mono { font-family: var(--mono); font-size: 0.76rem; white-space: nowrap; }
+    td.msg { color: #d6e2f3; word-break: break-word; max-width: 340px; }
+    .empty { text-align: center; color: var(--muted); padding: 20px; font-size: 0.82rem; }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #111f36;
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+      max-width: 380px;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.err { border-color: var(--crit); background: #291319; color: #fecaca; }
+
+    @media (max-width: 1120px) {
+      .workspace, .tables-grid { grid-template-columns: 1fr; }
+      .rooms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .rooms-grid, .kpi-grid { grid-template-columns: 1fr; }
+      .th-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1><span class="dot" id="live-dot"></span> SmartEnv IoT</h1>
+        <p>Supervision environnementale multi-salles · Mosquitto ACL · Passerelle Edge · PostgreSQL</p>
+      </div>
+      <div class="header-right">
+        <span class="pill" id="badge-api">API: ...</span>
+        <span class="pill" id="badge-db">DB: ...</span>
+        <span class="pill" id="badge-mqtt">MQTT: ...</span>
+        <span class="pill" id="badge-sync">Sync: --:--:--</span>
+        <button class="btn" id="btn-pause" type="button">Pause</button>
+        <button class="btn" id="btn-refresh" type="button">Actualiser</button>
+        <a class="btn primary" href="/api/measurements/export?limit=1000" download="smartenv_measurements.csv">Exporter CSV</a>
+        <a class="btn" href="/docs" target="_blank" rel="noopener">API /docs</a>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Salles supervisées</div>
+        <div class="kpi-val" id="kpi-rooms">-</div>
+        <div class="kpi-sub">Flux MQTT toutes les ~3 s</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Salles en alerte</div>
+        <div class="kpi-val" id="kpi-alerts">-</div>
+        <div class="kpi-sub">Statuts attention ou critique</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Ventilations actives</div>
+        <div class="kpi-val" id="kpi-vents">-</div>
+        <div class="kpi-sub">État confirmé par le simulateur</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Rejets Edge (récents)</div>
+        <div class="kpi-val" id="kpi-rejects">-</div>
+        <div class="kpi-sub">Sur les 40 derniers événements</div>
+      </div>
+    </section>
+
+    <section class="rooms-grid" id="rooms-grid">
+      <div class="panel"><div class="empty">Chargement des salles...</div></div>
+    </section>
+
+    <section class="workspace">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title" id="chart-title">Historique temps réel</div>
+            <div class="panel-sub" id="chart-sub">Sélectionne une salle ci-dessus</div>
+          </div>
+          <div class="tabs">
+            <button class="btn active" data-metric="temperature" type="button">Température</button>
+            <button class="btn" data-metric="co2" type="button">CO₂</button>
+            <button class="btn" data-metric="humidity" type="button">Humidité</button>
+            <select id="limit-select" title="Nombre de mesures">
+              <option value="20">20 pts</option>
+              <option value="40" selected>40 pts</option>
+              <option value="80">80 pts</option>
+              <option value="150">150 pts</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-wrap" id="chart-wrap">
+          <canvas id="telemetry-chart"></canvas>
+          <div class="tooltip" id="chart-tooltip"></div>
+        </div>
+        <div class="legend" id="chart-legend"></div>
+      </div>
+
+      <div class="controls-stack">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Contrôle ventilation &amp; mode</div>
+              <div class="panel-sub" id="ctrl-room-label">Salle : -</div>
+            </div>
+            <div class="badges">
+              <span class="pill" id="ctrl-mode-badge">-</span>
+              <span class="pill" id="ctrl-act-badge">-</span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="btn-mode-auto" type="button">Mode AUTO (Edge)</button>
+            <button class="btn" id="btn-mode-manual" type="button">Mode MANUAL</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn ok" id="btn-vent-on" type="button">Ventilation ON</button>
+            <button class="btn crit" id="btn-vent-off" type="button">Ventilation OFF</button>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-switch-manual" checked />
+            Basculer automatiquement en MANUAL lors d'une commande ON/OFF
+          </label>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Scénarios de simulation</div>
+              <div class="panel-sub">Publie via MQTT vers la passerelle Edge</div>
+            </div>
+          </div>
+          <div class="sim-row">
+            <select id="sim-type">
+              <option value="heat">Anomalie chaleur (heat)</option>
+              <option value="co2">Anomalie CO₂ (co2)</option>
+              <option value="hum">Anomalie humidité (hum)</option>
+              <option value="all">Anomalie globale (all)</option>
+            </select>
+            <button class="btn warn" id="btn-sim-anomaly" type="button">Déclencher</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="btn-sim-bad" type="button">Trame corrompue</button>
+            <button class="btn ok" id="btn-sim-normal" type="button">Retour normal</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Seuils &amp; hystérésis</div>
+              <div class="panel-sub">Synchronisés en base PostgreSQL et dans le gateway</div>
+            </div>
+            <button class="btn" id="btn-th-reload" type="button">Recharger</button>
+          </div>
+          <form id="thresholds-form">
+            <div class="th-grid">
+              <div class="field"><label for="th-temp_recover">Temp récup (°C)</label><input id="th-temp_recover" type="number" step="0.1" required /></div>
+              <div class="field"><label for="th-temp_warn">Temp warn (°C)</label><input id="th-temp_warn" type="number" step="0.1" required /></div>
+              <div class="field"><label for="th-temp_crit">Temp crit (°C)</label><input id="th-temp_crit" type="number" step="0.1" required /></div>
+              <div class="field"><label for="th-co2_recover">CO₂ récup</label><input id="th-co2_recover" type="number" step="10" required /></div>
+              <div class="field"><label for="th-co2_warn">CO₂ warn</label><input id="th-co2_warn" type="number" step="10" required /></div>
+              <div class="field"><label for="th-co2_crit">CO₂ crit</label><input id="th-co2_crit" type="number" step="10" required /></div>
+              <div class="field"><label for="th-hum_warn">Hum warn (%)</label><input id="th-hum_warn" type="number" step="0.5" required /></div>
+              <div class="field"><label for="th-hum_crit">Hum crit (%)</label><input id="th-hum_crit" type="number" step="0.5" required /></div>
+              <div class="field" style="display:flex;align-items:flex-end;">
+                <button class="btn primary" style="width:100%;" type="submit">Enregistrer</button>
+              </div>
+            </div>
+            <div class="form-msg" id="th-msg" style="margin-top:8px;"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="tables-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Historique des commandes</div>
+            <div class="panel-sub">Ordres Edge AUTO et actions manuelles confirmés</div>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-filter-room" />
+            Salle sélectionnée uniquement
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Heure</th><th>Salle</th><th>Ordre</th><th>Source</th><th>Raison</th></tr>
+            </thead>
+            <tbody id="commands-tbody">
+              <tr><td colspan="5" class="empty">Chargement...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Journal d'événements &amp; alertes</div>
+            <div class="panel-sub">Transitions de statut, modes, simulations et rejets Edge</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Heure</th><th>Salle</th><th>Gravité</th><th>Type</th><th>Message</th></tr>
+            </thead>
+            <tbody id="events-tbody">
+              <tr><td colspan="5" class="empty">Chargement...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const METRICS = {
+      temperature: {
+        label: "Température",
+        unit: "°C",
+        rawKey: "temperature",
+        avgKey: "temp_avg",
+        color: "#38bdf8",
+        avgColor: "#a78bfa",
+        fill: "rgba(56, 189, 248, 0.14)",
+        recKey: "temp_recover",
+        warnKey: "temp_warn",
+        critKey: "temp_crit",
+        decimals: 2,
+      },
+      co2: {
+        label: "CO₂",
+        unit: " ppm",
+        rawKey: "co2",
+        avgKey: "co2_avg",
+        color: "#fbbf24",
+        avgColor: "#e2e8f0",
+        fill: "rgba(251, 191, 36, 0.14)",
+        recKey: "co2_recover",
+        warnKey: "co2_warn",
+        critKey: "co2_crit",
+        decimals: 0,
+      },
+      humidity: {
+        label: "Humidité",
+        unit: "%",
+        rawKey: "humidity",
+        avgKey: "hum_avg",
+        color: "#34d399",
+        avgColor: "#93c5fd",
+        fill: "rgba(52, 211, 153, 0.14)",
+        recKey: null,
+        warnKey: "hum_warn",
+        critKey: "hum_crit",
+        decimals: 1,
+      },
+    };
+
+    const TH_FIELDS = [
+      "temp_recover", "temp_warn", "temp_crit",
+      "co2_recover", "co2_warn", "co2_crit",
+      "hum_warn", "hum_crit",
+    ];
+
+    let rooms = [];
+    let measurements = [];
+    let selectedRoomId = null;
+    let activeMetric = "temperature";
+    let isPaused = false;
+    let isRefreshing = false;
+    let thresholdsLoadedFor = null;
+    let hoverIdx = -1;
+    let chartGeo = null;
+    let toastTimer = null;
+
+    function esc(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "--:--:--";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "--:--:--";
+      return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function fmtNum(val, decimals = 1) {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return "-";
+      return Number(val).toFixed(decimals);
+    }
+
+    function statusClass(status) {
+      if (status === "critique" || status === "critical") return "crit";
+      if (status === "attention" || status === "warning") return "warn";
+      if (status === "normal") return "ok";
+      return "info";
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = isError ? "show err" : "show";
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.className = ""; }, 3200);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const opts = {
+        ...options,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      };
+      const res = await fetch(url, opts);
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+      if (!res.ok) {
+        const detail = data && data.detail ? data.detail : `HTTP ${res.status}`;
+        throw new Error(detail);
+      }
+      return data;
+    }
+
+    function getSelectedRoom() {
+      return rooms.find(r => r.room_id === selectedRoomId) || null;
+    }
+
+    function populateThresholds(room, force = false) {
+      if (!room) return;
+      if (!force && thresholdsLoadedFor === room.room_id) return;
+      for (const field of TH_FIELDS) {
+        const input = document.getElementById(`th-${field}`);
+        if (input && room[field] !== undefined && room[field] !== null) {
+          input.value = room[field];
+        }
+      }
+      thresholdsLoadedFor = room.room_id;
+      document.getElementById("th-msg").textContent = "";
+      document.getElementById("th-msg").className = "form-msg";
+    }
+
+    function renderHealth(health, ok) {
+      const apiEl = document.getElementById("badge-api");
+      const dbEl = document.getElementById("badge-db");
+      const mqttEl = document.getElementById("badge-mqtt");
+      const dot = document.getElementById("live-dot");
+
+      if (!ok || !health) {
+        apiEl.textContent = "API: Hors ligne"; apiEl.className = "pill crit";
+        dbEl.textContent = "DB: ?"; dbEl.className = "pill";
+        mqttEl.textContent = "MQTT: ?"; mqttEl.className = "pill";
+        dot.style.background = "var(--crit)";
+        dot.style.boxShadow = "0 0 10px var(--crit)";
+        return;
+      }
+
+      apiEl.textContent = health.status === "ok" ? "API: OK" : "API: Dégradé";
+      apiEl.className = health.status === "ok" ? "pill ok" : "pill warn";
+
+      dbEl.textContent = health.db ? "DB: Connectée" : "DB: Erreur";
+      dbEl.className = health.db ? "pill ok" : "pill crit";
+
+      mqttEl.textContent = health.mqtt ? "MQTT: Connecté" : "MQTT: Erreur";
+      mqttEl.className = health.mqtt ? "pill ok" : "pill crit";
+
+      const color = health.status === "ok" ? "var(--ok)" : "var(--warn)";
+      dot.style.background = color;
+      dot.style.boxShadow = `0 0 10px ${color}`;
+    }
+
+    function renderRooms() {
+      const grid = document.getElementById("rooms-grid");
+      if (!rooms.length) {
+        grid.innerHTML = '<div class="panel"><div class="empty">Aucune salle trouvée en base.</div></div>';
+        return;
+      }
+
+      const alertCount = rooms.filter(r => r.status === "attention" || r.status === "critique").length;
+      const ventCount = rooms.filter(r => r.actuator_state === "ON").length;
+      document.getElementById("kpi-rooms").textContent = String(rooms.length);
+      document.getElementById("kpi-alerts").textContent = String(alertCount);
+      document.getElementById("kpi-vents").textContent = `${ventCount}/${rooms.length}`;
+
+      grid.innerHTML = rooms.map(r => {
+        const isSel = r.room_id === selectedRoomId;
+        const stCls = statusClass(r.status);
+        const ventCls = r.actuator_state === "ON" ? "on" : "off";
+        const modeCls = r.mode === "AUTO" ? "info" : "warn";
+        return `
+          <article class="room-card status-${esc(r.status)} ${isSel ? "selected" : ""}" data-room="${esc(r.room_id)}">
+            <div class="room-head">
+              <div>
+                <div class="room-title">${esc(r.name)}</div>
+                <div class="room-id">${esc(r.room_id)} · ${esc(r.device_id || "en attente")}</div>
+              </div>
+              <span class="pill ${stCls}">${esc(r.status)}</span>
+            </div>
+            <div class="metrics-row">
+              <div class="metric-box">
+                <div class="metric-name">Temp</div>
+                <div class="metric-val">${fmtNum(r.temperature, 1)}°C</div>
+                <div class="metric-avg">moy ${fmtNum(r.temp_avg, 1)}°</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-name">Humidité</div>
+                <div class="metric-val">${fmtNum(r.humidity, 1)}%</div>
+                <div class="metric-avg">moy ${fmtNum(r.hum_avg, 1)}%</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-name">CO₂</div>
+                <div class="metric-val">${fmtNum(r.co2, 0)}</div>
+                <div class="metric-avg">moy ${fmtNum(r.co2_avg, 0)}</div>
+              </div>
+            </div>
+            <div class="room-foot">
+              <div class="badges">
+                <span class="pill ${ventCls}">Vent: ${esc(r.actuator_state)}</span>
+                <span class="pill ${modeCls}">${esc(r.mode)}</span>
+              </div>
+              <span class="room-time">${fmtTime(r.last_recorded_at)}</span>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".room-card").forEach(card => {
+        card.addEventListener("click", () => {
+          const rid = card.getAttribute("data-room");
+          if (rid && rid !== selectedRoomId) {
+            selectedRoomId = rid;
+            hoverIdx = -1;
+            thresholdsLoadedFor = null;
+            renderRooms();
+            renderControls();
+            populateThresholds(getSelectedRoom(), true);
+            refreshRoomDetails();
+          }
+        });
+      });
+    }
+
+    function renderControls() {
+      const room = getSelectedRoom();
+      if (!room) return;
+      document.getElementById("ctrl-room-label").textContent = `Salle : ${room.name} (${room.room_id})`;
+      document.getElementById("chart-title").textContent = `${METRICS[activeMetric].label} — ${room.name}`;
+      document.getElementById("chart-sub").textContent = `${room.room_id} · Moyenne glissante Edge (fenêtre de 5 mesures)`;
+
+      const modeBadge = document.getElementById("ctrl-mode-badge");
+      modeBadge.textContent = `Mode: ${room.mode}`;
+      modeBadge.className = room.mode === "AUTO" ? "pill info" : "pill warn";
+
+      const actBadge = document.getElementById("ctrl-act-badge");
+      actBadge.textContent = `Vent: ${room.actuator_state}`;
+      actBadge.className = room.actuator_state === "ON" ? "pill on" : "pill off";
+
+      document.getElementById("btn-mode-auto").className = room.mode === "AUTO" ? "btn active" : "btn";
+      document.getElementById("btn-mode-manual").className = room.mode === "MANUAL" ? "btn active" : "btn";
+    }
+
+    function renderTables(commands, events) {
+      const rejects = events.filter(e => e.event_type === "validation_error").length;
+      document.getElementById("kpi-rejects").textContent = String(rejects);
+
+      const cmdBody = document.getElementById("commands-tbody");
+      if (!commands.length) {
+        cmdBody.innerHTML = '<tr><td colspan="5" class="empty">Aucune commande enregistrée.</td></tr>';
+      } else {
+        cmdBody.innerHTML = commands.map(c => `
+          <tr>
+            <td class="mono">${fmtTime(c.created_at)}</td>
+            <td class="mono">${esc(c.room_id)}</td>
+            <td><span class="pill ${c.command === "ON" ? "on" : "off"}">${esc(c.command)}</span></td>
+            <td class="mono">${esc(c.source)}</td>
+            <td class="msg">${esc(c.reason)}</td>
+          </tr>
+        `).join("");
+      }
+
+      const evtBody = document.getElementById("events-tbody");
+      if (!events.length) {
+        evtBody.innerHTML = '<tr><td colspan="5" class="empty">Aucun événement enregistré.</td></tr>';
+      } else {
+        evtBody.innerHTML = events.map(e => `
+          <tr>
+            <td class="mono">${fmtTime(e.created_at)}</td>
+            <td class="mono">${esc(e.room_id || "-")}</td>
+            <td><span class="pill ${statusClass(e.severity)}">${esc(e.severity)}</span></td>
+            <td class="mono">${esc(e.event_type)}</td>
+            <td class="msg">${esc(e.message)}</td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    function renderLegend(meta, room) {
+      const items = [
+        `<span class="legend-item"><span class="swatch" style="background:${meta.color}"></span>Mesure brute (${meta.unit.trim()})</span>`,
+        `<span class="legend-item"><span class="swatch dashed" style="border-color:${meta.avgColor}"></span>Moyenne Edge (5 pts)</span>`,
+      ];
+      if (room) {
+        if (meta.recKey) {
+          items.push(`<span class="legend-item"><span class="swatch dashed" style="border-color:#10b981"></span>Récup. ${room[meta.recKey]}${meta.unit}</span>`);
+        }
+        items.push(`<span class="legend-item"><span class="swatch dashed" style="border-color:#f59e0b"></span>Attention ${room[meta.warnKey]}${meta.unit}</span>`);
+        items.push(`<span class="legend-item"><span class="swatch dashed" style="border-color:#ef4444"></span>Critique ${room[meta.critKey]}${meta.unit}</span>`);
+      }
+      document.getElementById("chart-legend").innerHTML = items.join("");
+    }
+
+    function drawChart() {
+      const canvas = document.getElementById("telemetry-chart");
+      const wrap = document.getElementById("chart-wrap");
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width < 40 || rect.height < 40) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const W = rect.width;
+      const H = rect.height;
+      const padL = 56, padR = 18, padT = 18, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      ctx.clearRect(0, 0, W, H);
+
+      const meta = METRICS[activeMetric];
+      const room = getSelectedRoom();
+      renderLegend(meta, room);
+
+      if (!measurements.length) {
+        chartGeo = null;
+        ctx.fillStyle = "#8ea4c2";
+        ctx.font = "13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("En attente de mesures pour cette salle...", W / 2, H / 2);
+        return;
+      }
+
+      const vals = [];
+      for (const m of measurements) {
+        if (m[meta.rawKey] != null) vals.push(Number(m[meta.rawKey]));
+        if (m[meta.avgKey] != null) vals.push(Number(m[meta.avgKey]));
+      }
+      if (room) {
+        if (meta.recKey && room[meta.recKey] != null) vals.push(Number(room[meta.recKey]));
+        if (room[meta.warnKey] != null) vals.push(Number(room[meta.warnKey]));
+        if (room[meta.critKey] != null) vals.push(Number(room[meta.critKey]));
+      }
+
+      let yMin = Math.min(...vals);
+      let yMax = Math.max(...vals);
+      const span = yMax - yMin || 2;
+      yMin -= span * 0.12;
+      yMax += span * 0.12;
+
+      const xFor = i => padL + (measurements.length === 1 ? plotW / 2 : (i / (measurements.length - 1)) * plotW);
+      const yFor = v => padT + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+      chartGeo = { padL, padR, padT, padB, plotW, plotH, xFor, yFor, W, H };
+
+      ctx.strokeStyle = "rgba(142, 164, 194, 0.12)";
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#8ea4c2";
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      const yTicks = 5;
+      for (let t = 0; t <= yTicks; t++) {
+        const val = yMin + (t / yTicks) * (yMax - yMin);
+        const y = yFor(val);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.fillText(val.toFixed(meta.decimals === 0 ? 0 : 1), padL - 8, y);
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const xStep = Math.max(1, Math.floor(measurements.length / 6));
+      for (let i = 0; i < measurements.length; i += xStep) {
+        const x = xFor(i);
+        ctx.fillText(fmtTime(measurements[i].recorded_at), x, padT + plotH + 10);
+      }
+      if (measurements.length > 1) {
+        ctx.fillText(fmtTime(measurements[measurements.length - 1].recorded_at), xFor(measurements.length - 1), padT + plotH + 10);
+      }
+
+      const drawThreshold = (val, color) => {
+        if (val == null) return;
+        const y = yFor(Number(val));
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.72;
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.restore();
+      };
+      if (room) {
+        if (meta.recKey) drawThreshold(room[meta.recKey], "#10b981");
+        drawThreshold(room[meta.warnKey], "#f59e0b");
+        drawThreshold(room[meta.critKey], "#ef4444");
+      }
+
+      ctx.beginPath();
+      measurements.forEach((m, i) => {
+        const x = xFor(i);
+        const y = yFor(Number(m[meta.rawKey]));
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineTo(xFor(measurements.length - 1), padT + plotH);
+      ctx.lineTo(xFor(0), padT + plotH);
+      ctx.closePath();
+      ctx.fillStyle = meta.fill;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.strokeStyle = meta.color;
+      ctx.lineWidth = 2.2;
+      measurements.forEach((m, i) => {
+        const x = xFor(i);
+        const y = yFor(Number(m[meta.rawKey]));
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.strokeStyle = meta.avgColor;
+      ctx.lineWidth = 1.7;
+      ctx.setLineDash([4, 4]);
+      let started = false;
+      measurements.forEach((m, i) => {
+        const v = m[meta.avgKey];
+        if (v == null) return;
+        const x = xFor(i);
+        const y = yFor(Number(v));
+        if (!started) { ctx.moveTo(x, y); started = true; }
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      if (hoverIdx >= 0 && hoverIdx < measurements.length) {
+        const m = measurements[hoverIdx];
+        const hx = xFor(hoverIdx);
+        const hy = yFor(Number(m[meta.rawKey]));
+        ctx.save();
+        ctx.strokeStyle = "rgba(230, 238, 249, 0.28)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, padT);
+        ctx.lineTo(hx, padT + plotH);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.fillStyle = meta.color;
+        ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#09101f";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+
+    async function refreshRoomDetails() {
+      if (!selectedRoomId) return;
+      const limit = Number(document.getElementById("limit-select").value) || 40;
+      const onlySelected = document.getElementById("chk-filter-room").checked;
+      const q = onlySelected ? `&room_id=${encodeURIComponent(selectedRoomId)}` : "";
+      const [meas, cmds, evts] = await Promise.all([
+        apiFetch(`/api/rooms/${encodeURIComponent(selectedRoomId)}/measurements?limit=${limit}`),
+        apiFetch(`/api/commands?limit=30${q}`),
+        apiFetch(`/api/events?limit=40${q}`),
+      ]);
+      measurements = meas;
+      renderTables(cmds, evts);
+      drawChart();
+    }
+
+    async function refreshAll() {
+      if (isRefreshing) return;
+      isRefreshing = true;
+      try {
+        const [health, roomList] = await Promise.all([
+          apiFetch("/api/health"),
+          apiFetch("/api/rooms"),
+        ]);
+        renderHealth(health, true);
+        rooms = roomList;
+        if (!selectedRoomId && rooms.length) {
+          selectedRoomId = rooms[0].room_id;
+        }
+        renderRooms();
+        renderControls();
+        populateThresholds(getSelectedRoom(), false);
+        await refreshRoomDetails();
+        document.getElementById("badge-sync").textContent = `Sync: ${fmtTime(new Date().toISOString())}`;
+      } catch (err) {
+        renderHealth(null, false);
+        console.error(err);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
+    document.querySelectorAll("[data-metric]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeMetric = btn.getAttribute("data-metric");
+        document.querySelectorAll("[data-metric]").forEach(b => b.classList.toggle("active", b === btn));
+        hoverIdx = -1;
+        renderControls();
+        drawChart();
+      });
+    });
+
+    document.getElementById("limit-select").addEventListener("change", () => refreshRoomDetails());
+    document.getElementById("chk-filter-room").addEventListener("change", () => refreshRoomDetails());
+
+    document.getElementById("btn-pause").addEventListener("click", (e) => {
+      isPaused = !isPaused;
+      e.target.textContent = isPaused ? "Reprendre" : "Pause";
+      e.target.classList.toggle("warn", isPaused);
+    });
+    document.getElementById("btn-refresh").addEventListener("click", () => refreshAll());
+
+    async function sendMode(mode) {
+      if (!selectedRoomId) return;
+      try {
+        await apiFetch(`/api/rooms/${encodeURIComponent(selectedRoomId)}/mode`, {
+          method: "POST",
+          body: JSON.stringify({ mode }),
+        });
+        showToast(`${selectedRoomId} : mode changé en ${mode}`);
+        setTimeout(refreshAll, 350);
+      } catch (err) { showToast(`Erreur mode : ${err.message}`, true); }
+    }
+
+    async function sendCommand(command) {
+      if (!selectedRoomId) return;
+      const switchManual = document.getElementById("chk-switch-manual").checked;
+      try {
+        await apiFetch(`/api/rooms/${encodeURIComponent(selectedRoomId)}/command`, {
+          method: "POST",
+          body: JSON.stringify({
+            command,
+            reason: command === "ON" ? "Activation manuelle dashboard" : "Arrêt manuel dashboard",
+            switch_to_manual: switchManual,
+          }),
+        });
+        showToast(`${selectedRoomId} : ordre ventilation ${command} envoyé`);
+        setTimeout(refreshAll, 350);
+      } catch (err) { showToast(`Erreur commande : ${err.message}`, true); }
+    }
+
+    async function sendSim(action, type = "heat") {
+      if (!selectedRoomId) return;
+      try {
+        const body = action === "anomaly" ? { action, type } : { action };
+        await apiFetch(`/api/rooms/${encodeURIComponent(selectedRoomId)}/sim`, {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+        showToast(`${selectedRoomId} : simulation '${action}${action === "anomaly" ? ":" + type : ""}' envoyée`);
+        setTimeout(refreshAll, 450);
+      } catch (err) { showToast(`Erreur simulation : ${err.message}`, true); }
+    }
+
+    document.getElementById("btn-mode-auto").addEventListener("click", () => sendMode("AUTO"));
+    document.getElementById("btn-mode-manual").addEventListener("click", () => sendMode("MANUAL"));
+    document.getElementById("btn-vent-on").addEventListener("click", () => sendCommand("ON"));
+    document.getElementById("btn-vent-off").addEventListener("click", () => sendCommand("OFF"));
+    document.getElementById("btn-sim-anomaly").addEventListener("click", () => {
+      sendSim("anomaly", document.getElementById("sim-type").value);
+    });
+    document.getElementById("btn-sim-bad").addEventListener("click", () => sendSim("bad_payload"));
+    document.getElementById("btn-sim-normal").addEventListener("click", () => sendSim("normal"));
+    document.getElementById("btn-th-reload").addEventListener("click", () => populateThresholds(getSelectedRoom(), true));
+
+    document.getElementById("thresholds-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!selectedRoomId) return;
+      const msgEl = document.getElementById("th-msg");
+      const payload = {};
+      for (const field of TH_FIELDS) {
+        const raw = document.getElementById(`th-${field}`).value;
+        const val = field.startsWith("co2_") ? parseInt(raw, 10) : parseFloat(raw);
+        if (!Number.isFinite(val)) {
+          msgEl.textContent = `Valeur invalide pour ${field}`;
+          msgEl.className = "form-msg";
+          return;
+        }
+        payload[field] = val;
+      }
+      try {
+        const updated = await apiFetch(`/api/rooms/${encodeURIComponent(selectedRoomId)}/thresholds`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+        const idx = rooms.findIndex(r => r.room_id === selectedRoomId);
+        if (idx >= 0) rooms[idx] = { ...rooms[idx], ...updated };
+        msgEl.textContent = "Seuils enregistrés et synchronisés vers le gateway.";
+        msgEl.className = "form-msg ok";
+        showToast(`Seuils mis à jour pour ${selectedRoomId}`);
+        drawChart();
+        setTimeout(refreshRoomDetails, 350);
+      } catch (err) {
+        msgEl.textContent = err.message;
+        msgEl.className = "form-msg";
+        showToast(`Erreur seuils : ${err.message}`, true);
+      }
+    });
+
+    const chartCanvas = document.getElementById("telemetry-chart");
+    const tooltip = document.getElementById("chart-tooltip");
+    chartCanvas.addEventListener("mousemove", (e) => {
+      if (!chartGeo || !measurements.length) return;
+      const rect = chartCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const rel = (mx - chartGeo.padL) / Math.max(1, chartGeo.plotW);
+      const idx = Math.max(0, Math.min(measurements.length - 1, Math.round(rel * (measurements.length - 1))));
+      if (idx !== hoverIdx) {
+        hoverIdx = idx;
+        drawChart();
+      }
+      const m = measurements[idx];
+      const meta = METRICS[activeMetric];
+      tooltip.innerHTML =
+        `<div><b>${fmtTime(m.recorded_at)}</b> · ${esc(m.status)}</div>` +
+        `<div>Brut: ${fmtNum(m[meta.rawKey], meta.decimals)}${meta.unit}</div>` +
+
+        `<div>Moy Edge: ${fmtNum(m[meta.avgKey], meta.decimals === 0 ? 1 : 2)}${meta.unit}</div>`;
+      tooltip.style.display = "block";
+      const tw = tooltip.offsetWidth || 150;
+      const left = Math.min(rect.width - tw - 8, Math.max(8, chartGeo.xFor(idx) + 12));
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = "12px";
+    });
+    chartCanvas.addEventListener("mouseleave", () => {
+      hoverIdx = -1;
+      tooltip.style.display = "none";
+      drawChart();
+    });
+
+    window.addEventListener("resize", () => drawChart());
+
+    refreshAll();
+    setInterval(() => {
+      if (!isPaused) refreshAll();
+    }, 3000);
+  </script>
+</body>
+</html>
